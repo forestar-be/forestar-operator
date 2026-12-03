@@ -55,3 +55,15 @@ overrides:
   postcss-selector-parser@^6: ^6.1.5
   yaml@^2: ^2.8.3
   webpack: ^5.104.1
+# GitHub Packages ne publie pas `peerDependenciesMeta` dans les métadonnées de version (le tarball
+# le contient, pnpm ne le voit pas) : sans cette extension, pnpm installerait Next, peer facultatif
+# de core, dans ce front CRA. Sans version : elle couvre toute version de core.
+packageExtensions:
+  '@forestar-be/core':
+    peerDependenciesMeta:
+      next:
+        optional: true
+      react:
+        optional: true
+      react-dom:
+        optional: true

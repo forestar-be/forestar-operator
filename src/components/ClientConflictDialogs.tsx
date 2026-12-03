@@ -1,13 +1,16 @@
 import React from 'react';
 import {
+  Box,
   Button,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
+  Typography,
 } from '@mui/material';
 import type {
+  ClientCompletable,
   ClientConflictField,
   ClientConflictState,
   ClientSearchResult,
@@ -103,3 +106,60 @@ export const ClientSimilarDialog: React.FC<ClientSimilarDialogProps> = ({
     </Dialog>
   );
 };
+
+interface ClientCandidatesDialogProps {
+  candidates: ClientCompletable[] | null;
+  onComplete: (candidate: ClientCompletable) => void;
+  onCreateNew: () => void;
+  onBack: () => void;
+}
+
+/**
+ * FORESTAR-248 (D-18) — « Est-ce lui ? » : des fiches sans téléphone ni e-mail
+ * (clients du magasin) portent un nom proche de la saisie. Choisir l'une d'elles
+ * la complète avec les coordonnées saisies, au lieu d'en créer une seconde. Le
+ * nom ne relie jamais seul : c'est l'opérateur qui choisit. Fermer la fenêtre
+ * rend la main au formulaire sans rien envoyer.
+ */
+export const ClientCandidatesDialog: React.FC<ClientCandidatesDialogProps> = ({
+  candidates,
+  onComplete,
+  onCreateNew,
+  onBack,
+}) => (
+  <Dialog open={candidates !== null} onClose={onBack} fullWidth maxWidth="sm">
+    <DialogTitle>Est-ce lui ?</DialogTitle>
+    <DialogContent>
+      <DialogContentText sx={{ mb: 2 }}>
+        Des clients sans téléphone ni e-mail ont un nom proche. Si c&apos;est lui,
+        ses coordonnées seront complétées avec votre saisie.
+      </DialogContentText>
+      {(candidates ?? []).map((candidate) => (
+        <Box
+          key={candidate.id}
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 1.5,
+            border: '1px solid',
+            borderColor: 'divider',
+            borderRadius: 1,
+            p: 1.5,
+            mb: 1,
+          }}
+        >
+          <Typography sx={{ flex: '1 1 220px' }}>{candidate.label}</Typography>
+          <Button variant="contained" onClick={() => onComplete(candidate)}>
+            C&apos;est lui, compléter
+          </Button>
+        </Box>
+      ))}
+    </DialogContent>
+    <DialogActions>
+      <Button onClick={onBack}>Revenir au formulaire</Button>
+      <Button onClick={onCreateNew}>Créer un nouveau client</Button>
+    </DialogActions>
+  </Dialog>
+);

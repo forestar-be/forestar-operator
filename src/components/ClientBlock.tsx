@@ -285,6 +285,12 @@ const ClientBlock: React.FC<ClientBlockProps> = ({
           {addressLine && (
             <Typography variant="body2">{addressLine}</Typography>
           )}
+          {!selectedClient.phone && !selectedClient.email && (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              Cette fiche n&apos;a ni téléphone ni e-mail : « Modifier » permet
+              de la compléter.
+            </Typography>
+          )}
           <Box sx={{ mt: 2, display: 'flex', gap: 1 }}>
             <Button variant="outlined" onClick={handleChangeClient}>
               Changer de client
@@ -342,7 +348,10 @@ const ClientBlock: React.FC<ClientBlockProps> = ({
               <ListItemText
                 primary={clientLabel(client)}
                 secondary={[
-                  client.phone || 'Sans téléphone',
+                  client.phone ||
+                    (client.email
+                      ? 'Sans téléphone'
+                      : 'Sans téléphone ni e-mail, à compléter'),
                   client.city || null,
                   `${client.repairCount} passage${client.repairCount > 1 ? 's' : ''}`,
                 ]
