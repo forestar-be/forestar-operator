@@ -16,3 +16,5 @@ facts from the library's source projects.
 
 Use `.agents/guides/memory.md` for the read/write/review protocol. Choose one runtime
 variant and record its commands in the project's instructions.
+
+- [Est-ce lui ?](fiche-client-est-ce-lui.md) — compléter une fiche sans coordonnées plutôt que d'en créer une (D-18)

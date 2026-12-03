@@ -37,6 +37,7 @@ import {
 } from '../utils/printTickets';
 import ClientBlock from './ClientBlock';
 import {
+  ClientCandidatesDialog,
   ClientConflictDialog,
   ClientSimilarDialog,
 } from './ClientConflictDialogs';
@@ -45,12 +46,14 @@ import {
   checkOperatorClient,
   submitOperatorForm,
   ClientConflictApiError,
+  ClientNotCompletableApiError,
   UnauthorizedError,
   OperatorHttpError,
   StorageApiError,
   type SubmittedRepair,
   type StorageSize,
   submittedStorageCode,
+  type ClientCompletable,
   type ClientConflictState,
   type ClientConflictField,
   type ClientFormInput,
@@ -111,6 +114,7 @@ const DynamicForm = () => {
   const [storageError, setStorageError] = useState<string | null>(null);
   const [overflowRequest, setOverflowRequest] = useState<{
     client: PublicClient | null;
+    completeClientId?: number;
   } | null>(null);
   const submitInFlight = useRef(false);
   const checkInFlight = useRef(false);
@@ -149,6 +153,12 @@ const DynamicForm = () => {
   const [similarClients, setSimilarClients] = useState<
     ClientSearchResult[] | null
   >(null);
+  // « Est-ce lui ? » (FORESTAR-248, D-18) : les fiches sans coordonnées au nom
+  // proche, et les noms proches à montrer ensuite si l'opérateur crée quand même.
+  const [candidates, setCandidates] = useState<{
+    completable: ClientCompletable[];
+    similar: ClientSearchResult[];
+  } | null>(null);
   const [focusFieldId, setFocusFieldId] = useState<string | null>(null);
   const [checkingClient, setCheckingClient] = useState(false);
   const fieldRefs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -359,6 +369,7 @@ const DynamicForm = () => {
     setSelectedClient(null);
     setConflict(null);
     setSimilarClients(null);
+    setCandidates(null);
     setFocusFieldId(null);
     signaturePadRef.current?.clear();
   };
@@ -383,6 +394,7 @@ const DynamicForm = () => {
   const buildSubmitFormData = (
     client: PublicClient | null,
     confirmOverflow: boolean,
+    completeClientId?: number,
   ): FormData => {
     const formDataToSend = new FormData();
 
@@ -399,6 +411,9 @@ const DynamicForm = () => {
 
     if (client) {
       formDataToSend.append('client_id', String(client.id));
+    } else if (completeClientId) {
+      // Les coordonnées saisies complètent cette fiche au lieu d'en créer une.
+      formDataToSend.append('complete_client_id', String(completeClientId));
     }
 
     if (signatureData) {
@@ -410,6 +425,7 @@ const DynamicForm = () => {
       signatureData,
       imagePreviewUrl,
       clientId: client?.id,
+      completeClientId,
       deposited: isStorageRobot && storageDeposited,
       size: isStorageRobot ? storageSize : null,
     });
@@ -442,6 +458,7 @@ const DynamicForm = () => {
     client: PublicClient | null,
     confirmOverflow = false,
     retryPayload?: FormData,
+    completeClientId?: number,
   ) => {
     if (submitInFlight.current || confirmedRepairId !== null) return;
     submitInFlight.current = true;
@@ -449,7 +466,8 @@ const DynamicForm = () => {
     try {
       setLoadingSubmit(true);
       const formDataToSend =
-        retryPayload ?? buildSubmitFormData(client, confirmOverflow);
+        retryPayload ??
+        buildSubmitFormData(client, confirmOverflow, completeClientId);
       // Save the complete command before sending: an uncertain result must be
       // retried verbatim, before checking whether its new client now exists.
       unresolvedSubmission.current = { client, payload: formDataToSend };
@@ -469,6 +487,7 @@ const DynamicForm = () => {
         error instanceof UnauthorizedError ||
         error instanceof StorageApiError ||
         error instanceof ClientConflictApiError ||
+        error instanceof ClientNotCompletableApiError ||
         (error instanceof OperatorHttpError &&
           error.status >= 400 &&
           error.status < 500 &&
@@ -483,7 +502,7 @@ const DynamicForm = () => {
       if (error instanceof UnauthorizedError) return;
       if (error instanceof StorageApiError) {
         if (error.code === 'storage_full_confirmation_required') {
-          setOverflowRequest({ client });
+          setOverflowRequest({ client, completeClientId });
         } else {
           setStorageError(error.message);
         }
@@ -495,6 +514,11 @@ const DynamicForm = () => {
           client: error.client,
           conflicts: error.conflicts,
         });
+        return;
+      }
+      if (error instanceof ClientNotCompletableApiError) {
+        // La fiche a reçu des coordonnées depuis le contrôle : on repart du formulaire.
+        alert(error.message);
         return;
       }
       console.error("Erreur lors de l'envoi du formulaire:", error);
@@ -568,12 +592,42 @@ const DynamicForm = () => {
       });
       return;
     }
-    if (result.similar.length > 0) {
-      setSimilarClients(result.similar);
+    // D-18 — une fiche sans coordonnées au nom proche est proposée avant toute
+    // création ; ce qu'elle recouvre n'est pas répété dans les noms proches.
+    const completable = result.candidates ?? [];
+    const completableIds = new Set(
+      completable.map((candidate) => candidate.id),
+    );
+    const similar = result.similar.filter(
+      (client) => !completableIds.has(client.id),
+    );
+    if (completable.length > 0) {
+      setCandidates({ completable, similar });
+      return;
+    }
+    if (similar.length > 0) {
+      setSimilarClients(similar);
       return;
     }
 
     await submitRepair(null);
+  };
+
+  /** D-18 — « C'est lui, compléter » : la fiche est complétée par la saisie. */
+  const handleCandidateComplete = (candidate: ClientCompletable) => {
+    setCandidates(null);
+    void submitRepair(null, false, undefined, candidate.id);
+  };
+
+  /** D-18 — « Créer un nouveau client » : la création suit, noms proches compris. */
+  const handleCandidatesCreateNew = () => {
+    const similar = candidates?.similar ?? [];
+    setCandidates(null);
+    if (similar.length > 0) {
+      setSimilarClients(similar);
+      return;
+    }
+    void submitRepair(null);
   };
 
   /** AC-04 — fenêtre de conflit : le client existant remplace la saisie. */
@@ -1005,6 +1059,12 @@ const DynamicForm = () => {
         onUseClient={handleConflictUseClient}
         onCorrect={handleConflictCorrect}
       />
+      <ClientCandidatesDialog
+        candidates={candidates?.completable ?? null}
+        onComplete={handleCandidateComplete}
+        onCreateNew={handleCandidatesCreateNew}
+        onBack={() => setCandidates(null)}
+      />
       <ClientSimilarDialog
         clients={similarClients}
         onUseClient={handleSimilarUseClient}
@@ -1028,9 +1088,9 @@ const DynamicForm = () => {
             variant="contained"
             onClick={() => {
               if (!overflowRequest) return;
-              const { client } = overflowRequest;
+              const { client, completeClientId } = overflowRequest;
               setOverflowRequest(null);
-              void submitRepair(client, true);
+              void submitRepair(client, true, undefined, completeClientId);
             }}
           >
             Confirmer le dépôt sans emplacement

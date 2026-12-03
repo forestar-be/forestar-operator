@@ -4,6 +4,7 @@
  * décodage propre du `409 client_conflict` (R007-AC-02), qu'il vienne du
  * contrôle ou de l'envoi lui-même (AC-05).
  */
+import type { CompletableClient } from '@forestar-be/core';
 import { authorizedFetch } from '../hooks/session';
 
 /** Ids des champs du client dans la config `Formulaire Opérateur` (D-19). */
@@ -58,10 +59,18 @@ export interface ClientConflictState extends ClientConflict {
   conflicts: ClientConflict[];
 }
 
+/**
+ * Fiche sans téléphone ni e-mail dont le nom ressemble à la saisie (D-18,
+ * « est-ce lui ? ») : type du core, le serveur la décrit par un `label` lisible.
+ */
+export type ClientCompletable = CompletableClient;
+
 /** Réponse de `POST /operator/clients/check` (toujours 200). */
 export interface ClientCheckResult {
   conflicts: ClientConflict[];
   similar: ClientSearchResult[];
+  /** Absent d'un serveur antérieur à la fiche client commune (FORESTAR-248). */
+  candidates?: ClientCompletable[];
 }
 
 /** Coordonnées saisies pour un nouveau client, sous les ids du formulaire. */
@@ -103,6 +112,21 @@ export class ClientConflictApiError extends Error {
     );
     this.name = 'ClientConflictApiError';
     Object.setPrototypeOf(this, ClientConflictApiError.prototype);
+  }
+}
+
+/**
+ * `409 client_not_completable` : la fiche proposée par « est-ce lui ? » a reçu
+ * un téléphone ou un e-mail depuis le contrôle, elle ne se complète plus.
+ */
+export class ClientNotCompletableApiError extends Error {
+  constructor(message?: string) {
+    super(
+      message ||
+        'Cette fiche client a déjà un téléphone ou un e-mail : choisissez-la par la recherche.',
+    );
+    this.name = 'ClientNotCompletableApiError';
+    Object.setPrototypeOf(this, ClientNotCompletableApiError.prototype);
   }
 }
 
@@ -166,6 +190,9 @@ async function parseAtelierResponse<T>(
         body.client,
         body.conflicts ?? [],
       );
+    }
+    if (response.status === 409 && body?.code === 'client_not_completable') {
+      throw new ClientNotCompletableApiError(body.message);
     }
     if (
       response.status === 409 &&
