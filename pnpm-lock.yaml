@@ -59,7 +59,7 @@ overrides:
   yaml@^2: ^2.8.3
   webpack: ^5.104.1
 
-packageExtensionsChecksum: sha256-RkTcv+XZkuBlty0hxONxbOI7299K7L4HewJaOCZo9L0=
+packageExtensionsChecksum: sha256-GqX0ohLOK9u20+jOwP2msaFivbCICN1hNU3MgSOx0Nk=
 
 importers:
 
@@ -72,8 +72,8 @@ importers:
         specifier: ^11.11.0
         version: 11.11.0(@emotion/react@11.11.1(@types/react@18.3.11)(react@18.3.1))(@types/react@18.3.11)(react@18.3.1)
       '@forestar-be/core':
-        specifier: ^0.8.0
-        version: 0.8.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.8.2
+        version: 0.8.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@mui/icons-material':
         specifier: ^6.1.2
         version: 6.1.2(@mui/material@6.1.2(@emotion/react@11.11.1(@types/react@18.3.11)(react@18.3.1))(@emotion/styled@11.11.0(@emotion/react@11.11.1(@types/react@18.3.11)(react@18.3.1))(@types/react@18.3.11)(react@18.3.1))(@types/react@18.3.11)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.11)(react@18.3.1)
@@ -1165,8 +1165,8 @@ packages:
     resolution: {integrity: sha512-gMsVel9D7f2HLkBma9VbtzZRehRogVRfbr++f06nL2vnCGCNlzOD+/MUov/F4p8myyAHspEhVobgjpX64q5m6A==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
-  '@forestar-be/core@0.8.0':
-    resolution: {integrity: sha512-kc0aAZ9qlAS9gsHsqsXhuoKE5WDQn11/MrRKeXFXYZZqCHqftdP5rwH1a8k4js7moA1KaR6ru9TSzSDev/STgA==, tarball: https://npm.pkg.github.com/download/@forestar-be/core/0.8.0/4a69bd677ef4c6a8e0ffb7736ddac25d9eef953d}
+  '@forestar-be/core@0.8.2':
+    resolution: {integrity: sha512-EqTN9MExrVgEbe2iw4O5QkfeVY7V49CkKfJojFYc7hD5CSvzjWWkb90c+EmFp2oPZjD5Rc4xa100vhq8T5puTA==, tarball: https://npm.pkg.github.com/download/@forestar-be/core/0.8.2/92e9a8106f6b4cdee10b284f06c6f501e2457cf7}
     peerDependencies:
       next: 16.4.6
       react: '>=18'
@@ -7925,7 +7925,7 @@ snapshots:
 
   '@eslint/js@8.56.0': {}
 
-  '@forestar-be/core@0.8.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@forestar-be/core@0.8.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     optionalDependencies:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
