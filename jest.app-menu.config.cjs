@@ -7,6 +7,7 @@ module.exports = {
     '**/AppMenu.test.tsx',
     '**/printTickets.test.ts',
     '**/Form.storage.test.tsx',
+    '**/ClientBlock.search.test.tsx',
   ],
   transform: {
     '^.+\\.(ts|tsx|js)$': [

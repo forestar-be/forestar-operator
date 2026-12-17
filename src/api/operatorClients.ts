@@ -4,7 +4,7 @@
  * décodage propre du `409 client_conflict` (R007-AC-02), qu'il vienne du
  * contrôle ou de l'envoi lui-même (AC-05).
  */
-import type { CompletableClient } from '@forestar-be/core';
+import type { ClientSearchMatch, CompletableClient } from '@forestar-be/core';
 import { authorizedFetch } from '../hooks/session';
 
 /** Ids des champs du client dans la config `Formulaire Opérateur` (D-19). */
@@ -41,6 +41,10 @@ export interface PublicClient {
 export interface ClientSearchResult extends PublicClient {
   repairCount: number;
   lastEntryDate: string | null;
+  /** Code client Dolibarr du tiers principal (FORESTAR-249), s'il est connu. */
+  code?: string | null;
+  /** Correspondance exacte (numéro de fiche, code client, téléphone complet). */
+  match?: ClientSearchMatch | null;
 }
 
 export type ClientConflictField = 'phone' | 'email';

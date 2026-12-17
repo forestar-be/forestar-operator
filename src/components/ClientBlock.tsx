@@ -11,8 +11,16 @@ import {
   ListItemText,
   TextField,
   Typography,
+  Chip,
 } from '@mui/material';
 import PersonSearchIcon from '@mui/icons-material/PersonSearch';
+import {
+  CLIENT_SEARCH_MATCH_LABELS,
+  clientNumberLabel,
+  exactClientMatch,
+  isClientQuerySearchable,
+  type ClientSummary,
+} from '@forestar-be/core';
 import {
   ClientConflictApiError,
   searchOperatorClients,
@@ -86,6 +94,9 @@ const ClientBlock: React.FC<ClientBlockProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<ClientSearchResult[]>([]);
+  // FORESTAR-249 : la requête qui a produit `results` (Entrée ne choisit
+  // jamais une fiche d'une requête plus ancienne).
+  const [resultsQuery, setResultsQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
@@ -117,7 +128,7 @@ const ClientBlock: React.FC<ClientBlockProps> = ({
   useEffect(() => {
     if (selectedClient) return;
     const trimmed = query.trim();
-    if (trimmed.length < MIN_QUERY_LENGTH) {
+    if (!isClientQuerySearchable(trimmed, MIN_QUERY_LENGTH)) {
       setResults([]);
       setSearchError(null);
       return;
@@ -129,6 +140,7 @@ const ClientBlock: React.FC<ClientBlockProps> = ({
         .then((found) => {
           if (!cancelled) {
             setResults(found);
+            setResultsQuery(trimmed);
             setSearchError(null);
           }
         })
@@ -275,6 +287,14 @@ const ClientBlock: React.FC<ClientBlockProps> = ({
         <CardContent>
           <Typography variant="subtitle1" fontWeight={700} gutterBottom>
             {clientLabel(selectedClient)}
+            <Typography
+              component="span"
+              variant="body2"
+              color="text.secondary"
+              sx={{ ml: 1 }}
+            >
+              {clientNumberLabel(selectedClient.id)}
+            </Typography>
           </Typography>
           <Typography variant="body2">
             {selectedClient.phone || 'Téléphone non renseigné'}
@@ -304,6 +324,15 @@ const ClientBlock: React.FC<ClientBlockProps> = ({
     );
   }
 
+  // FORESTAR-249 (P-5) : la seule fiche qui correspond exactement à la
+  // requête tapée ; Entrée la choisit. Rien ne s'ouvre seul pendant la frappe.
+  const exactMatch = exactClientMatch({
+    query,
+    results: results as ClientSummary[],
+    resultsQuery,
+    searching,
+  });
+
   return (
     <Box>
       <TextField
@@ -314,9 +343,15 @@ const ClientBlock: React.FC<ClientBlockProps> = ({
         type="search"
         inputProps={noAutofillInputProps}
         label="Rechercher un client existant"
-        placeholder="Nom, téléphone ou email"
+        placeholder="Nom, téléphone, e-mail ou n° client"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') return;
+          // Le bloc vit dans le formulaire du bon : Entrée ne l'envoie jamais.
+          event.preventDefault();
+          if (exactMatch) onSelectClient(exactMatch as ClientSearchResult);
+        }}
         InputProps={{
           endAdornment: searching ? (
             <CircularProgress size={18} />
@@ -344,9 +379,32 @@ const ClientBlock: React.FC<ClientBlockProps> = ({
             <ListItemButton
               key={client.id}
               onClick={() => onSelectClient(client)}
+              selected={exactMatch?.id === client.id}
+              data-exact={exactMatch?.id === client.id ? '' : undefined}
             >
               <ListItemText
-                primary={clientLabel(client)}
+                primary={
+                  <Box
+                    component="span"
+                    sx={{ display: 'flex', gap: 1, alignItems: 'center' }}
+                  >
+                    <span>{clientLabel(client)}</span>
+                    <Typography
+                      component="span"
+                      variant="caption"
+                      color="text.secondary"
+                    >
+                      n° {client.id}
+                      {client.code ? ` · ${client.code}` : ''}
+                    </Typography>
+                    {client.match && (
+                      <Chip
+                        size="small"
+                        label={CLIENT_SEARCH_MATCH_LABELS[client.match]}
+                      />
+                    )}
+                  </Box>
+                }
                 secondary={[
                   client.phone ||
                     (client.email
@@ -354,6 +412,7 @@ const ClientBlock: React.FC<ClientBlockProps> = ({
                       : 'Sans téléphone ni e-mail, à compléter'),
                   client.city || null,
                   `${client.repairCount} passage${client.repairCount > 1 ? 's' : ''}`,
+                  exactMatch?.id === client.id ? 'Entrée pour choisir' : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -365,7 +424,7 @@ const ClientBlock: React.FC<ClientBlockProps> = ({
       {results.length === 0 &&
         !searching &&
         !searchError &&
-        query.trim().length >= MIN_QUERY_LENGTH && (
+        isClientQuerySearchable(query, MIN_QUERY_LENGTH) && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
             Aucun client trouvé.
           </Typography>
