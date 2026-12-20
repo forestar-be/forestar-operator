@@ -60,8 +60,10 @@ describe('recherche par numéro (FORESTAR-249)', () => {
       summary({ id: 51234, lastName: 'Partiel', match: null }),
     ]);
     await type('1234');
-    expect(await screen.findByText('n° 1234 · CL0012')).toBeInTheDocument();
-    expect(screen.getByText('N° client')).toBeInTheDocument();
+    const strong = await screen.findByText('1234', { selector: 'strong' });
+    expect(strong.parentElement).toHaveTextContent(
+      'N° client 1234 · Code Dolibarr CL0012',
+    );
     expect(screen.getByText(/Entrée pour choisir/)).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Enter' });
     expect(onSelectClient).toHaveBeenCalledWith(

@@ -11,12 +11,12 @@ import {
   ListItemText,
   TextField,
   Typography,
-  Chip,
 } from '@mui/material';
 import PersonSearchIcon from '@mui/icons-material/PersonSearch';
 import {
-  CLIENT_SEARCH_MATCH_LABELS,
-  clientNumberLabel,
+  clientReferenceLine,
+  clientReferenceParts,
+  type ClientLabelPart,
   exactClientMatch,
   isClientQuerySearchable,
   type ClientSummary,
@@ -52,6 +52,19 @@ interface ClientBlockProps {
   onUnauthorized: () => void;
 }
 
+
+/** FORESTAR-249 : morceaux de `@forestar-be/core`, la valeur trouvée par la recherche en gras. */
+const LabelParts = ({ parts }: { parts: ClientLabelPart[] }) => (
+  <>
+    {parts.map((part, index) => (
+      <React.Fragment key={`${part.label ?? ''}${part.value}`}>
+        {index > 0 && ' · '}
+        {part.label && `${part.label} `}
+        {part.strong ? <strong>{part.value}</strong> : part.value}
+      </React.Fragment>
+    ))}
+  </>
+);
 const SEARCH_DEBOUNCE_MS = 300;
 const MIN_QUERY_LENGTH = 2;
 
@@ -293,7 +306,7 @@ const ClientBlock: React.FC<ClientBlockProps> = ({
               color="text.secondary"
               sx={{ ml: 1 }}
             >
-              {clientNumberLabel(selectedClient.id)}
+              {clientReferenceLine(selectedClient)}
             </Typography>
           </Typography>
           <Typography variant="body2">
@@ -394,28 +407,37 @@ const ClientBlock: React.FC<ClientBlockProps> = ({
                       variant="caption"
                       color="text.secondary"
                     >
-                      n° {client.id}
-                      {client.code ? ` · ${client.code}` : ''}
+                      <LabelParts parts={clientReferenceParts(client)} />
                     </Typography>
-                    {client.match && (
-                      <Chip
-                        size="small"
-                        label={CLIENT_SEARCH_MATCH_LABELS[client.match]}
-                      />
-                    )}
                   </Box>
                 }
-                secondary={[
-                  client.phone ||
-                    (client.email
-                      ? 'Sans téléphone'
-                      : 'Sans téléphone ni e-mail, à compléter'),
-                  client.city || null,
-                  `${client.repairCount} passage${client.repairCount > 1 ? 's' : ''}`,
-                  exactMatch?.id === client.id ? 'Entrée pour choisir' : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+                secondary={
+                  <LabelParts
+                    parts={[
+                      client.phone
+                        ? {
+                            value: client.phone,
+                            strong: client.match === 'phone',
+                          }
+                        : {
+                            value: client.email
+                              ? 'Sans téléphone'
+                              : 'Sans téléphone ni e-mail, à compléter',
+                            strong: false,
+                          },
+                      ...(client.city
+                        ? [{ value: client.city, strong: false }]
+                        : []),
+                      {
+                        value: `${client.repairCount} passage${client.repairCount > 1 ? 's' : ''}`,
+                        strong: false,
+                      },
+                      ...(exactMatch?.id === client.id
+                        ? [{ value: 'Entrée pour choisir', strong: false }]
+                        : []),
+                    ]}
+                  />
+                }
               />
             </ListItemButton>
           ))}
