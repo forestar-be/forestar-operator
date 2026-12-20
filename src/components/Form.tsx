@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  isValidClientPhone,
+  INVALID_CLIENT_PHONE_MESSAGE,
+} from '@forestar-be/core/clients/phone';
+import {
   Box,
   Button,
   Container,
@@ -562,6 +566,12 @@ const DynamicForm = () => {
     }
 
     // AC-04 — nouveau client : contrôle des doublons avant l'envoi.
+    const clientInput = buildClientInputFromFormData();
+    if (!isValidClientPhone(clientInput.phone)) {
+      alert(INVALID_CLIENT_PHONE_MESSAGE);
+      setFocusFieldId('phone');
+      return;
+    }
     checkInFlight.current = true;
     setCheckingClient(true);
     let result;
@@ -569,7 +579,7 @@ const DynamicForm = () => {
       result = await checkOperatorClient(
         API_URL ?? '',
         auth.token,
-        buildClientInputFromFormData(),
+        clientInput,
         auth.logOut,
       );
     } catch (error) {
