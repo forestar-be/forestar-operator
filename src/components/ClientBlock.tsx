@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
+  isValidClientPhone,
+  INVALID_CLIENT_PHONE_MESSAGE,
+} from '@forestar-be/core/clients/phone';
+import {
   Box,
   Button,
   Card,
@@ -179,6 +183,13 @@ const ClientBlock: React.FC<ClientBlockProps> = ({
 
   const handleSaveEdit = async () => {
     if (!selectedClient) return;
+    if (
+      editValues.phone !== selectedClient.phone &&
+      !isValidClientPhone(editValues.phone)
+    ) {
+      setSaveError(INVALID_CLIENT_PHONE_MESSAGE);
+      return;
+    }
     setSaving(true);
     setSaveError(null);
     setSaveConflict(null);

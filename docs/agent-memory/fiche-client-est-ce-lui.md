@@ -23,6 +23,9 @@ nouveau client dont le nom ressemble à une telle fiche, `POST /operator/clients
   e-mail entre-temps) : `ClientNotCompletableApiError`, message demandant de la choisir par la
   recherche. C'est un refus définitif, qui ne verrouille pas l'envoi.
 - La recherche et la carte du client choisi signalent les fiches sans téléphone ni e-mail.
+- Le formulaire et l'édition de la fiche utilisent la règle téléphone de
+  `@forestar-be/core/clients/phone` avant l'appel à l'API. Une valeur ancienne laissée
+  inchangée n'empêche pas de corriger les autres champs.
 - `complete_client_id` fait partie de l'empreinte de l'envoi (`submission_id`) : changer de choix
   change d'identifiant d'envoi.
 
